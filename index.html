@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NBA 2K26 MyNBA Career Mode</title>
+
+<style>
+body {
+margin: 0;
+font-family: Arial;
+background: linear-gradient(135deg, #001a33, #000814);
+color: white;
+display: flex;
+}
+
+/* SIDE SEASON TEXT */
+#side {
+width: 120px;
+display: flex;
+align-items: center;
+justify-content: center;
+background: black;
+}
+
+#side h1 {
+font-family: Impact, Arial Black;
+color: #00aaff;
+transform: rotate(-90deg);
+font-size: 40px;
+letter-spacing: 3px;
+}
+
+#main {
+flex: 1;
+text-align: center;
+padding: 10px;
+}
+
+.card {
+background: rgba(0,0,0,0.75);
+border: 1px solid #00aaff;
+border-radius: 12px;
+padding: 12px;
+width: 360px;
+margin: 10px auto;
+}
+
+input {
+width: 90%;
+padding: 6px;
+margin: 4px 0;
+}
+
+button {
+width: 95%;
+padding: 10px;
+margin-top: 6px;
+background: #00aaff;
+border: none;
+font-weight: bold;
+cursor: pointer;
+}
+
+button:hover {
+background: #0077aa;
+}
+
+.stat {
+display: flex;
+justify-content: space-between;
+margin: 3px 0;
+font-size: 12px;
+}
+
+.xp { color: #00ff99; font-weight: bold; }
+</style>
+</head>
+
+<body>
+
+<!-- SIDE TEXT -->
+<div id="side">
+<h1>SEASON 1</h1>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+<header>
+<h2>NBA 2K26 MyNBA Player Lock Career</h2>
+</header>
+
+<!-- PLAYER -->
+<div id="create" class="card">
+<h3>Create Player</h3>
+
+<input id="name" placeholder="Name">
+<input id="height" placeholder="Height">
+<input id="weight" placeholder="Weight">
+<input id="wingspan" placeholder="Wingspan">
+<input id="age" placeholder="Age">
+
+<button onclick="start()">Continue</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="card" style="display:none">
+
+<h3 id="playerName">Player</h3>
+
+<h4>Game Stats</h4>
+
+<input id="points" type="number" placeholder="Points">
+<input id="rebounds" type="number" placeholder="Rebounds">
+<input id="assists" type="number" placeholder="Assists">
+<input id="steals" type="number" placeholder="Steals">
+<input id="blocks" type="number" placeholder="Blocks">
+<input id="turnovers" type="number" placeholder="Turnovers">
+
+<button onclick="playGame()">Submit Game</button>
+
+<p class="xp">XP: <span id="xp">0</span></p>
+
+<h4>Awards</h4>
+<button onclick="award(100)">ROTY</button>
+<button onclick="award(500)">MVP</button>
+<button onclick="award(350)">DPOY</button>
+<button onclick="award(200)">MIP</button>
+<button onclick="award(50)">6MOTY</button>
+</div>
+
+<!-- ATTRIBUTES -->
+<div id="attrs" class="card" style="display:none">
+<h3>🏀 Attributes</h3>
+<div id="attrList"></div>
+</div>
+
+<!-- BADGES -->
+<div id="badges" class="card" style="display:none">
+<h3>🏅 Badges</h3>
+<div id="badgeList"></div>
+</div>
+
+<!-- RESET -->
+<div class="card">
+<h3>Reset Career</h3>
+<button onclick="resetAll()">RESET</button>
+</div>
+
+</div>
+
+<script>
+
+let xp = +localStorage.getItem("xp") || 0;
+let player = JSON.parse(localStorage.getItem("player")) || null;
+
+/* 🏀 FULL ATTRIBUTE CATEGORIES (2K STYLE COMPLETE) */
+let attrs = JSON.parse(localStorage.getItem("attrs")) || {
+finishing: 60,
+shooting: 60,
+playmaking: 60,
+defense: 60,
+athleticism: 60,
+rebounding: 60,
+iq: 60,
+stamina: 60,
+durability: 60,
+insideScoring: 60,
+midRange: 60,
+threePoint: 60
+};
+
+/* 🏅 BADGES (AUTO-SCALABLE SYSTEM) */
+let badges = JSON.parse(localStorage.getItem("badges")) || {
+finisher: 0,
+sharpshooter: 0,
+playmaker: 0,
+defender: 0,
+rebounder: 0,
+clutch: 0,
+interceptor: 0,
+shotCreator: 0
+};
+
+/* START */
+function start() {
+
+player = {
+name: document.getElementById("name").value,
+height: document.getElementById("height").value,
+weight: document.getElementById("weight").value,
+wingspan: document.getElementById("wingspan").value,
+age: document.getElementById("age").value
+};
+
+localStorage.setItem("player", JSON.stringify(player));
+
+document.getElementById("create").style.display = "none";
+document.getElementById("game").style.display = "block";
+document.getElementById("attrs").style.display = "block";
+document.getElementById("badges").style.display = "block";
+
+document.getElementById("playerName").innerText = player.name;
+
+render();
+}
+
+/* 🎮 XP SYSTEM */
+function playGame() {
+
+let p = +document.getElementById("points").value || 0;
+let r = +document.getElementById("rebounds").value || 0;
+let a = +document.getElementById("assists").value || 0;
+let s = +document.getElementById("steals").value || 0;
+let b = +document.getElementById("blocks").value || 0;
+let t = +document.getElementById("turnovers").value || 0;
+
+/* YOUR EXACT RULES */
+let earned =
+(p * 2) +
+(r * 5) +
+(a * 3) +
+(s * 10) +
+(b * 15) -
+(t * 20);
+
+/* DOUBLE / TRIPLE DOUBLE */
+let count = [p,r,a,s,b].filter(x => x >= 10).length;
+
+if (count >= 3) earned += 500;
+else if (count >= 2) earned += 300;
+
+if (earned < 0) earned = 0;
+
+xp += earned;
+
+document.getElementById("xp").innerText = xp;
+
+save();
+}
+
+/* AWARDS */
+function award(val) {
+xp += val;
+document.getElementById("xp").innerText = xp;
+save();
+}
+
+/* ATTRIBUTE COST (INCREASING) */
+function cost(v) {
+return Math.floor(70 + (v - 60) * 15);
+}
+
+function upgradeAttr(k) {
+let c = cost(attrs[k]);
+
+if (xp >= c) {
+xp -= c;
+attrs[k]++;
+render();
+save();
+}
+}
+
+/* BADGES COST (HIGHER & SCALING) */
+function badgeCost(v) {
+return 400 + v * 500;
+}
+
+function upgradeBadge(k) {
+let c = badgeCost(badges[k]);
+
+if (xp >= c) {
+xp -= c;
+badges[k]++;
+render();
+save();
+}
+}
+
+/* RENDER */
+function render() {
+
+let a = document.getElementById("attrList");
+a.innerHTML = "";
+
+for (let k in attrs) {
+a.innerHTML += `
+<div class="stat">
+<span>${k} (${attrs[k]})</span>
+<button onclick="upgradeAttr('${k}')">${cost(attrs[k])} XP</button>
+</div>`;
+}
+
+let b = document.getElementById("badgeList");
+b.innerHTML = "";
+
+for (let k in badges) {
+b.innerHTML += `
+<div class="stat">
+<span>${k} Lv ${badges[k]}</span>
+<button onclick="upgradeBadge('${k}')">${badgeCost(badges[k])} XP</button>
+</div>`;
+}
+
+save();
+}
+
+/* SAVE */
+function save() {
+localStorage.setItem("xp", xp);
+localStorage.setItem("attrs", JSON.stringify(attrs));
+localStorage.setItem("badges", JSON.stringify(badges));
+}
+
+/* RESET */
+function resetAll() {
+localStorage.clear();
+location.reload();
+}
+
+if (player) {
+document.getElementById("create").style.display = "none";
+document.getElementById("game").style.display = "block";
+document.getElementById("attrs").style.display = "block";
+document.getElementById("badges").style.display = "block";
+document.getElementById("playerName").innerText = player.name;
+}
+
+document.getElementById("xp").innerText = xp;
+
+render();
+
+</script>
+
+</body>
+</html>
